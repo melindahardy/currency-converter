@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Currency Converter</title>
+
+<!-- PWA / install-to-homescreen -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#003478">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Currency">
+
+<style>
+  :root{
+    --ink:#2b2620;
+    --paper:#f6f1e6;
+    --card:#fffdf8;
+    --krw-accent:#003478;   /* Taegeukgi blue */
+    --jpy-accent:#bc002d;   /* Hinomaru red */
+    --krw-bg:#e9eff8;       /* soft blue wash */
+    --jpy-bg:#fbeaec;       /* soft red wash */
+    --line:#d9cfba;
+    --muted:#8a7f6c;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background-color:var(--paper);
+    background-image:
+      radial-gradient(circle at 1px 1px, rgba(43,38,32,0.06) 1px, transparent 0);
+    background-size: 22px 22px;
+    color:var(--ink);
+    font-family: 'Iowan Old Style','Palatino Linotype',Georgia,serif;
+    min-height:100vh;
+    display:flex;
+    align-items:flex-start;
+    justify-content:center;
+    padding:48px 16px;
+    transition:background-color 0.4s ease;
+  }
+  body.theme-krw{ background-color:var(--krw-bg); }
+  body.theme-jpy{ background-color:var(--jpy-bg); }
+  .wrap{
+    width:100%;
+    max-width:760px;
+  }
+  header{
+    text-align:center;
+    margin-bottom:32px;
+  }
+  header h1{
+    font-size:clamp(28px,5vw,40px);
+    margin:0;
+    font-weight:600;
+    letter-spacing:0.01em;
+  }
+  .tabbar{
+    display:flex;
+    gap:8px;
+    margin:0 auto 22px;
+    max-width:420px;
+    background:rgba(43,38,32,0.05);
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:5px;
+  }
+  .tabbtn{
+    flex:1;
+    appearance:none;
+    border:none;
+    background:transparent;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-size:14px;
+    font-weight:600;
+    letter-spacing:0.02em;
+    color:var(--muted);
+    padding:10px 12px;
+    border-radius:8px;
+    cursor:pointer;
+    transition:background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .tabbtn:hover{ color:var(--ink); }
+  .tabbtn.active{
+    background:var(--card);
+    color:var(--ink);
+    box-shadow:0 1px 2px rgba(43,38,32,0.12);
+  }
+  .tabbtn.krw.active{ color:var(--krw-accent); }
+  .tabbtn.jpy.active{ color:var(--jpy-accent); }
+  .ticket{
+    position:relative;
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:26px 24px 22px;
+    box-shadow:0 1px 3px rgba(43,38,32,0.08), 0 10px 24px -18px rgba(43,38,32,0.35);
+    display:none;
+  }
+  .ticket.active{ display:block; }
+  .ticket .tag{
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-size:11px;
+    letter-spacing:0.18em;
+    text-transform:uppercase;
+    font-weight:600;
+    margin-bottom:4px;
+  }
+  .ticket.krw .tag{ color:var(--krw-accent); }
+  .ticket.jpy .tag{ color:var(--jpy-accent); }
+  .ticket h2{
+    margin:0 0 18px;
+    font-size:22px;
+    font-weight:600;
+  }
+  .field{
+    margin-bottom:14px;
+  }
+  .field label{
+    display:block;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-size:11px;
+    color:var(--muted);
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    margin-bottom:6px;
+  }
+  .field .inputRow{
+    display:flex;
+    align-items:center;
+    border-bottom:1.5px solid var(--line);
+    padding-bottom:6px;
+    transition:border-color 0.15s ease;
+  }
+  .field .inputRow:focus-within{
+    border-color: var(--ink);
+  }
+  .field .sym{
+    font-size:20px;
+    color:var(--muted);
+    margin-right:8px;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  }
+  .field input{
+    flex:1;
+    border:none;
+    outline:none;
+    background:transparent;
+    font-family:inherit;
+    font-size:24px;
+    color:var(--ink);
+    width:100%;
+    min-width:0;
+  }
+  .divider{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    margin:18px 0 16px;
+    color:var(--muted);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-size:11px;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+  }
+  .divider::before,.divider::after{
+    content:"";
+    flex:1;
+    height:1px;
+    background:var(--line);
+  }
+  .perf{
+    border-top:1px dashed var(--line);
+    margin:20px 0 14px;
+  }
+  .rate-line{
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-size:12px;
+    color:var(--muted);
+    text-align:center;
+  }
+  footer{
+    text-align:center;
+    margin-top:34px;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-size:12px;
+    color:var(--muted);
+    line-height:1.6;
+  }
+  footer a{ color:var(--ink); }
+</style>
+</head>
+<body class="theme-krw">
+<div class="wrap">
+  <header>
+    <h1>Currency Converter</h1>
+  </header>
+
+  <div class="tabbar">
+    <button class="tabbtn krw active" data-tab="krw" type="button">South Korea</button>
+    <button class="tabbtn jpy" data-tab="jpy" type="button">Japan</button>
+  </div>
+
+  <div class="tickets">
+    <div class="ticket krw active">
+      <div class="tag">South Korea</div>
+      <h2>Won ⇄ Dollar</h2>
+      <div class="field">
+        <label for="krw">Korean Won</label>
+        <div class="inputRow">
+          <span class="sym">₩</span>
+          <input type="number" id="krw" inputmode="decimal" placeholder="0" min="0">
+        </div>
+      </div>
+      <div class="divider">equals</div>
+      <div class="field">
+        <label for="krw-usd">US Dollars</label>
+        <div class="inputRow">
+          <span class="sym">$</span>
+          <input type="number" id="krw-usd" inputmode="decimal" placeholder="0" min="0">
+        </div>
+      </div>
+      <div class="perf"></div>
+      <div class="rate-line">1 USD = 1,545 KRW</div>
+    </div>
+
+    <div class="ticket jpy">
+      <div class="tag">Japan</div>
+
+      <h2>Yen ⇄ Dollar</h2>
+      <div class="field">
+        <label for="jpy">Japanese Yen</label>
+        <div class="inputRow">
+          <span class="sym">¥</span>
+          <input type="number" id="jpy" inputmode="decimal" placeholder="0" min="0">
+        </div>
+      </div>
+      <div class="divider">equals</div>
+      <div class="field">
+        <label for="jpy-usd">US Dollars</label>
+        <div class="inputRow">
+          <span class="sym">$</span>
+          <input type="number" id="jpy-usd" inputmode="decimal" placeholder="0" min="0">
+        </div>
+      </div>
+      <div class="perf"></div>
+      <div class="rate-line">1 USD = 162.6 JPY</div>
+    </div>
+  </div>
+
+  <footer>
+    Rates are fixed snapshots, not live — actual card/ATM rates will vary slightly.
+  </footer>
+</div>
+
+<script>
+  const RATE_KRW_PER_USD = 1545;   // 1 USD = 1,545 KRW
+  const RATE_JPY_PER_USD = 162.6;  // 1 USD = 162.6 JPY
+
+  function wireUp(foreignId, usdId, rate){
+    const foreignEl = document.getElementById(foreignId);
+    const usdEl = document.getElementById(usdId);
+    let updating = false;
+
+    foreignEl.addEventListener('input', () => {
+      if(updating) return;
+      updating = true;
+      const val = parseFloat(foreignEl.value);
+      usdEl.value = isNaN(val) ? '' : (val / rate).toFixed(2);
+      updating = false;
+    });
+
+    usdEl.addEventListener('input', () => {
+      if(updating) return;
+      updating = true;
+      const val = parseFloat(usdEl.value);
+      foreignEl.value = isNaN(val) ? '' : (val * rate).toFixed(0);
+      updating = false;
+    });
+  }
+
+  wireUp('krw', 'krw-usd', RATE_KRW_PER_USD);
+  wireUp('jpy', 'jpy-usd', RATE_JPY_PER_USD);
+
+  document.querySelectorAll('.tabbtn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const target = btn.dataset.tab;
+      document.querySelectorAll('.tabbtn').forEach(b => b.classList.toggle('active', b === btn));
+      document.querySelectorAll('.ticket').forEach(t => t.classList.toggle('active', t.classList.contains(target)));
+      document.body.classList.remove('theme-krw', 'theme-jpy');
+      document.body.classList.add('theme-' + target);
+    });
+  });
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('service-worker.js').catch(() => {});
+    });
+  }
+</script>
+</body>
+</html>
